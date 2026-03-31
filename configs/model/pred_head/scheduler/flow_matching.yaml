@@ -1,0 +1,5 @@
+scheduler_type: "flow_matching"
+num_train_timesteps: 1000
+prediction_type: "velocity"
+num_inference_steps: 1
+sigma_min: 1e-4

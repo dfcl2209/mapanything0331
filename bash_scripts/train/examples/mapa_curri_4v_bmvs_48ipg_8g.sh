@@ -13,7 +13,7 @@ export HYDRA_FULL_ERROR=1
 ## Use model.info_sharing.module_args.gradient_checkpointing=true & model.pred_head.gradient_checkpointing=true to save GPU memory when necessary
 torchrun --nproc_per_node ${NUM_GPUS} \
     scripts/train.py \
-    machine=aws \
+    machine=local \
     dataset=bmvs_518_many_ar_48ipg_8g dataset.num_workers=12 \
     dataset.num_views=4 \
     loss=overall_loss_highpm_plus_rel_pose \

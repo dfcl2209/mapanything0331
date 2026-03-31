@@ -15,6 +15,12 @@ python mapanything/datasets/wai/blendedmvs.py \
     --dataset_metadata_dir /path/to/metadata \
     --num_of_views 4 \
     --viz
+
+python mapanything/datasets/wai/blendedmvs.py \
+    --root_dir /xs-train-nas/jxs/LC/data4map/blendedmvs_wai \
+    --dataset_metadata_dir /xs-train-nas/jxs/LC/data4map/map-anything-dataset/mapanything_dataset_metadata \
+    --num_of_views 4 \
+    --viz
 ```
 
 See the main call in each dataloader file (e.g., `mapanything/datasets/wai/blendedmvs.py`) for more details and use `--viz` for Rerun visualization. Our dataloaders by default support varying number of views during training.

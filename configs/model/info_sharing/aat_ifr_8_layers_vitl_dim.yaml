@@ -1,0 +1,21 @@
+model_type: "alternating_attention"
+model_return_type: "intermediate_features"
+custom_positional_encoding: null
+module_args:
+  name: "aat_8_layers_vitl_dim"
+  # 8层中约1/2和3/4处取中间特征给DPT
+  indices: [3, 5]
+  norm_intermediate: True
+  size: "8_layers"
+  depth: 8
+  distinguish_ref_and_non_ref_views: True
+  gradient_checkpointing: False
+  # 匹配 ViT-L 的 dim
+  dim: 1024
+  num_heads: 16
+  # 标准transformer参数
+  mlp_ratio: 4
+  qkv_bias: True
+  qk_norm: False
+  init_values: 1e-5
+  # 随机初始化，不依赖任何预训练权重文件，直接能跑

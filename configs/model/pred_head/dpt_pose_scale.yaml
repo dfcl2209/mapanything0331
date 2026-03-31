@@ -20,3 +20,27 @@ pose_adaptor: ${model.pred_head.adaptor_config.pose_pred_init_dict}
 scale_adaptor: ${model.pred_head.adaptor_config.scale_pred_init_dict}
 # Flag to indicate whether to use gradient checkpointing
 gradient_checkpointing: False
+
+# feature_head：DPT 的特征融合模块，把 backbone 不同层的特征拼在一起形成高分辨率特征图。
+# backbone layer 0  ──┐
+# backbone layer 1  ──┤  → 融合 → 高分辨率特征图 (dim=256)
+# backbone layer 2  ──┤    (上采样 + 拼接 + 卷积)
+# backbone layer 3  ──┘
+# hooks: [0, 1, 2, 3] 就是从 aggregator 的第0、1、2、3层抽特征，这是标准 DPT 的做法，目的是恢复空间细节（类似 FPN）。
+
+# regressor_head：
+# 接在 feature_head 后面，把 256 维特征图压缩到 6 维原始输出的简单卷积头。
+# (B, N, H, W, 256)  →  若干卷积层  →  (B, N, H, W, 6)
+# 输出的 6 维就是给 adaptor 解码用的原始实数。结构很轻量，基本就是几层 conv+norm+relu。
+
+# backbone features (B, N, num_layers, H, W, C)
+#         │
+#         ├──→ feature_head (hooks=[0,1,2,3], 多尺度融合)
+#         │         └──→ regressor_head → dense depth/raydirs输出
+#         │
+#         ├──→ pose_head (直接用backbone features做global pooling)
+#         │
+#         └──→ scale_head (直接用backbone features做global pooling)
+
+# pose_head 和 scale_head 不经过 feature_head，它们直接从 backbone features 取全局特征（spatial 维度 pooling 掉），因为 pose 和 scale 是全局量，不需要像 depth 那样保留空间细节。
+# 只有 regressor_head 才依赖 feature_head 的输出，因为 depth 是 per-pixel 的，需要 feature_head 做多尺度融合来恢复空间分辨率。

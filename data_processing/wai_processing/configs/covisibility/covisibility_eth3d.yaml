@@ -1,0 +1,19 @@
+root:
+
+out_path: covisibility/v0
+
+scene_filters:
+  - exists: scene_meta.json
+  - process_state_not: [covisibility, finished]
+
+frame_modalities:
+  - depth
+
+target_size: [224, 224]
+depth_assoc_error_thres: 0.1
+depth_assoc_error_temp: 0.1
+depth_assoc_rel_error_thres: 0.005
+denominator_mode: full
+
+batch_size: 4
+num_workers: 4

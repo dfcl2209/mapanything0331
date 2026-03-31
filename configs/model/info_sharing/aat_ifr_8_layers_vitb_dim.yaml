@@ -1,0 +1,19 @@
+model_type: "alternating_attention"
+model_return_type: "intermediate_features"
+custom_positional_encoding: null
+module_args:
+  name: "aat_4_layers_vitb_init"
+  indices: [1, 3]
+  norm_intermediate: True
+  size: "4_layers"
+  depth: 4
+  distinguish_ref_and_non_ref_views: True
+  gradient_checkpointing: False
+  dim: 768
+  num_heads: 12
+  mlp_ratio: 4
+  qkv_bias: True
+  qk_norm: False
+  init_values: 1e-5
+  # 用 ViT-B 第 9-12 层初始化 (layers 8-11, 0-indexed)
+  pretrained_checkpoint_path: '${machine.root_pretrained_checkpoints_dir}/aat_init_w_dinov2_vitb_layers_8_to_12.pth'

@@ -1,0 +1,6 @@
+cond_type: "ray_condition"
+prefer_input_ray_directions: true
+build_ray_from_intrinsics_if_missing: true
+null_condition_strategy: "zeros"
+force_use_condition_when_available: true
+condition_channels: 3

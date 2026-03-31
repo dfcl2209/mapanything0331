@@ -1,0 +1,17 @@
+defaults:
+  - default
+  - encoder: dinov2_large               # ViT-L，307M，全24层，已有现成yaml
+  - info_sharing: aat_ifr_8_layers_vitl_dim  # 8层 aggregator，dim=1024
+  - pred_head: dpt_pose_scale           # 不变
+  - task: images_only                   # 不变
+
+model_str: "mapanything"
+model_config:
+  name: "mapanything"
+  encoder_config: ${model.encoder}
+  info_sharing_config: ${model.info_sharing}
+  pred_head_config: ${model.pred_head}
+  geometric_input_config: ${model.task}
+  use_register_tokens_from_encoder: True
+  info_sharing_mlp_layer_str: "mlp"     # ViT-L没有swiglufused权重可以初始化，用标准mlp
+data_norm_type: ${model.encoder.data_norm_type}

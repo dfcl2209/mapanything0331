@@ -414,6 +414,19 @@ def benchmark(args):
                         continue
                     view[name] = view[name].to(device, non_blocking=True)
 
+            if getattr(args, 'perturb_geom', False):
+                perturb_scale = getattr(args, 'perturb_scale', 0.5)
+                for view in batch:
+                    if "ray_directions_cam" in view:
+                        noise = torch.randn_like(view["ray_directions_cam"]) * perturb_scale
+                        view["ray_directions_cam"] = view["ray_directions_cam"] + noise
+                    if "camera_pose_quats" in view:
+                        noise = torch.randn_like(view["camera_pose_quats"]) * perturb_scale
+                        view["camera_pose_quats"] = view["camera_pose_quats"] + noise
+                    if "camera_pose_trans" in view:
+                        noise = torch.randn_like(view["camera_pose_trans"]) * perturb_scale
+                        view["camera_pose_trans"] = view["camera_pose_trans"] + noise
+
             # Run model inference
             # Length of preds is equal to the number of views
             with torch.autocast("cuda", enabled=bool(args.amp), dtype=amp_dtype):

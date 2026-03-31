@@ -22,6 +22,7 @@ from omegaconf import DictConfig, OmegaConf
 from mapanything.models.mapanything import (
     MapAnything,
     MapAnythingAblations,
+    MapAnythingGenerativeDense,
     ModularDUSt3R,
 )
 
@@ -145,6 +146,12 @@ MODEL_CONFIGS = {
     # Core models
     "mapanything": {
         "class": MapAnything,
+    },
+    "mapanything_gd_fm_v1": {
+        "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_generative_dense": {
+        "class": MapAnythingGenerativeDense,
     },
     "mapanything_ablations": {
         "class": MapAnythingAblations,

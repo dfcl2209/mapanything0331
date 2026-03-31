@@ -1,0 +1,12 @@
+defaults:
+  - default
+
+overall_prob: 1.0
+dropout_prob: 0.0
+ray_dirs_prob: 1.0      # 内参 100% 注入
+depth_prob: 0.0         # 不注入深度
+cam_prob: 1.0           # 外参 100% 注入
+sparse_depth_prob: 0.0
+sparsification_removal_percent: 0.0
+depth_scale_norm_all_prob: 0.0
+pose_scale_norm_all_prob: 0.0

@@ -1,0 +1,5 @@
+enabled: true
+train_condition_dropout_prob: 0.0
+only_drop_when_condition_missing: true
+use_cfg_in_inference: false
+cfg_scale: 1.0

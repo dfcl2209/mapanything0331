@@ -113,7 +113,7 @@ class BlendedMVSWAI(BaseDataset):
             view_data = load_frame(
                 scene_root,
                 view_file_name,
-                modalities=["image", "depth", "pred_mask/moge2"],
+                modalities=["image", "depth"],
                 scene_meta=scene_meta,
             )
 
@@ -128,7 +128,7 @@ class BlendedMVSWAI(BaseDataset):
             depthmap = np.nan_to_num(depthmap, nan=0.0, posinf=0.0, neginf=0.0)
 
             # Get the non_ambiguous_mask and ensure it matches image resolution
-            non_ambiguous_mask = view_data["pred_mask/moge2"].numpy().astype(int)
+            non_ambiguous_mask = np.ones((image.shape[0], image.shape[1]), dtype=int)
             non_ambiguous_mask = cv2.resize(
                 non_ambiguous_mask,
                 (image.shape[1], image.shape[0]),

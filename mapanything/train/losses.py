@@ -1770,7 +1770,6 @@ class PointsPlusScaleRegr3D(Criterion, MultiLoss):
 
         return losses, (details | {})
 
-
 class NormalGMLoss(MultiLoss):
     """
     Normal & Gradient Matching Loss for Monocular Depth Training.
@@ -2803,7 +2802,6 @@ class FactoredGeometryRegr3D(Criterion, MultiLoss):
 
         return losses, (details | {})
 
-
 class FactoredGeometryRegr3DPlusNormalGMLoss(FactoredGeometryRegr3D):
     """
     Regression, Normals & Gradient Matching Loss for Factored Geometry.
@@ -3403,7 +3401,6 @@ class FactoredGeometryRegr3DPlusNormalGMLoss(FactoredGeometryRegr3D):
         losses = Sum(*loss_terms)
 
         return losses, (details | {})
-
 
 class FactoredGeometryScaleRegr3D(Criterion, MultiLoss):
     """
@@ -5646,3 +5643,7 @@ class DisentangledFactoredGeometryScaleRegr3DPlusNormalGMLoss(
         losses = Sum(*loss_terms)
 
         return losses, (details | {})
+
+
+from mapanything.train.losses_generative_dense import *  # noqa: E402,F401,F403
+from mapanything.train.losses_conditioning import *  # noqa: E402,F401,F403

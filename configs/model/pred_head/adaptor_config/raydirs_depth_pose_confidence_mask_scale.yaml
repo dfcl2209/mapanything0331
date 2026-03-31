@@ -1,9 +1,9 @@
 # Ray Directions on Unit Sphere + Depth along Ray + Global Camera Pose (Trans + Quats) + Confidence + Mask + Global Metric Scaling Factor
-input_dim: 6
-scene_rep_dim: 4
+input_dim: 6  # regressor head 输出6个通道
+scene_rep_dim: 4  # 最终scene representation是4维（ray_dirs3 + depth1）
 type: "raydirs+depth+pose+confidence+mask"
-scene_rep_type: "raydirs+depth+pose"
-dense_pred_init_dict:
+scene_rep_type: "raydirs+depth+pose"  # 核心场景表示类型
+dense_pred_init_dict:        #（处理每个像素的输出）：
   name: "raydirs+depth+pose+confidence+mask+scale"
   ray_directions_mode: "linear"
   ray_directions_normalize_to_unit_sphere: true
@@ -32,3 +32,11 @@ scale_pred_init_dict:
   mode: "exp"
   vmin: 1e-08
   vmax: ${special_float:"inf"}
+
+
+# output_dim: 6
+# ├── ray directions (3维) — 每个像素的射线方向
+# ├── depth (1维)          — 深度值
+# ├── confidence (1维)     — 置信度
+# └── mask (1维)           — 有效区域mask
+# 确定性的数学操作，没有权重。

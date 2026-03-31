@@ -16,8 +16,8 @@ resolution_val_blendedmvs: ${dataset.resolution_options.518_1_33_ar}
 
 # Training Set
 train_dataset:
-  "+ 140_000 @ ${dataset.blendedmvs_wai.train.dataset_str}"
+  "+ 20_000 @ ${dataset.blendedmvs_wai.train.dataset_str}"
 
 # Validation Set
 test_dataset:
-  "+ 4_000 @ ${dataset.blendedmvs_wai.val.dataset_str}"
+  "+ 1_000 @ ${dataset.blendedmvs_wai.val.dataset_str}"

@@ -1,0 +1,34 @@
+defaults:
+  - adaptor_config: raydirs_depth_pose_confidence_mask_scale
+  - scheduler: flow_matching
+  - cond: ray_condition_intrinsics
+  - cond/cfg: cfg_hard_condition_v1
+
+type: "dpt+pose"
+feature_head:
+  feature_dim: 256
+  hooks: [0, 1, 2, 3]
+  checkpoint_gradient: ${model.pred_head.gradient_checkpointing}
+regressor_head:
+  geometry_output_dim: 4
+  auxiliary_output_dim: 2
+  hidden_dim: 256
+  condition_input_dim: ${model.pred_head.cond.condition_channels}
+  condition_projector_dim: 128
+  num_flow_blocks: 4
+  time_embed_dim: 256
+  num_inference_steps: ${model.pred_head.scheduler.num_inference_steps}
+  scheduler_config: ${model.pred_head.scheduler}
+  min_depth_value: 1e-8
+  use_random_latent_init: true
+  condition_config: ${model.pred_head.cond}
+pose_head:
+  num_resconv_block: 2
+  rot_representation_dim: 4
+scale_head:
+  output_dim: 1
+adaptor_type: ${model.pred_head.adaptor_config.type}
+dpt_adaptor: ${model.pred_head.adaptor_config.dense_pred_init_dict}
+pose_adaptor: ${model.pred_head.adaptor_config.pose_pred_init_dict}
+scale_adaptor: ${model.pred_head.adaptor_config.scale_pred_init_dict}
+gradient_checkpointing: false

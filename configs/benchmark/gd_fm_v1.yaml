@@ -1,0 +1,4 @@
+defaults:
+  - /dense_n_view_benchmark
+
+model: mapanything_gd_fm_v1

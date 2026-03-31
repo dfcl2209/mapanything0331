@@ -17,7 +17,6 @@ dependencies = [
     "natsort",
     "ninja",
     "numpy",
-    "nvdiffrast @ git+https://github.com/NVlabs/nvdiffrast.git",
     "omegaconf==2.4.0.dev3",
     "open3d",
     "opencv-python-headless==4.10.0.84",

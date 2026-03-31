@@ -110,8 +110,9 @@ git clone https://github.com/facebookresearch/map-anything.git
 cd map-anything
 
 # Create and activate conda environment
-conda create -n mapanything python=3.12 -y
-conda activate mapanything
+# conda create -n mapanything python=3.12 -y
+conda create -n map python=3.12 -y
+conda activate map
 
 # Optional: Install torch, torchvision & torchaudio specific to your system
 # Install MapAnything

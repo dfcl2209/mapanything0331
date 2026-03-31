@@ -18,7 +18,7 @@ principal_point_centered: ${dataset.principal_point_centered}
 aug_crop: 16
 transform: 'colorjitter+grayscale+gaublur'
 data_norm_type: ${model.data_norm_type}
-ROOT: ${root_data_dir}/blendedmvs
+ROOT: ${root_data_dir}/blendedmvs_wai
 dataset_metadata_dir: ${mapanything_dataset_metadata_dir}
 overfit_num_sets: null
 variable_num_views: ${dataset.train.variable_num_views}

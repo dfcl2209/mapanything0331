@@ -1,0 +1,11 @@
+encoder_str: "dinov2"
+name: "dinov2_base"
+data_norm_type: "dinov2"
+size: "base"
+with_registers: False
+uses_torch_hub: True
+gradient_checkpointing: False
+# Turn off final normalization so features can be passed to DINOv2 init multi-view transformer
+norm_returned_features: False
+# Keep only the first 8 layers of DINOv2 ViT-B (other 4 layers are in multi-view transformer)
+keep_first_n_layers: 8

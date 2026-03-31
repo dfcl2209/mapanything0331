@@ -1,5 +1,15 @@
-original_root: # path of raw downloaded dataset
-root: # path of wai-formatted dataset
+# original_root: # path of raw downloaded dataset
+# root: # path of wai-formatted dataset
+
+# dataset_name: eth3d
+# version: 0.1
+# overwrite: True
+
+# scene_filters:
+#   - process_state_not: [conversion, finished]
+
+original_root: /xs-train-nas/jxs/LC/data4map/eth3d
+root: /xs-train-nas/jxs/LC/data4map/eth3d_wai
 
 dataset_name: eth3d
 version: 0.1

@@ -1,0 +1,9 @@
+defaults:
+  - default
+
+num_views: 2
+
+resolution_test_eth3d: ${dataset.resolution_options.518_1_52_ar}
+
+test_dataset:
+  "+ 130 @ ${dataset.eth3d_wai.test.dataset_str}"

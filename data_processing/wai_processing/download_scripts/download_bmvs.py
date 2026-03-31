@@ -204,7 +204,8 @@ def main():
     parser.add_argument(
         "--target_dir",
         type=str,
-        required=True,
+        # required=True,
+        default= '/xs-train-nas/jxs/LC/data4map',
         help="The base directory to save and extract the datasets.",
     )
     parser.add_argument(
