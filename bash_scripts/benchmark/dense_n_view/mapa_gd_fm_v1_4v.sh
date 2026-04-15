@@ -2,8 +2,23 @@
 export HYDRA_FULL_ERROR=1
 export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0}
 
-pretrained=$1
-ckpt_name=$(basename "$(dirname "${pretrained}")")
+pretrained=${1:-${PRETRAINED:-}}
+if [ -z "${pretrained}" ]; then
+    echo "Usage: bash $0 <checkpoint_path>"
+    exit 1
+fi
+
+MODEL_KEY=${MODEL_KEY:-mapanything_gd_fm_v1}
+MODEL_TASK=${MODEL_TASK:-aug_training}
+BENCHMARK_PROTOCOL=${BENCHMARK_PROTOCOL:-task_config}
+NUM_WORKERS=${NUM_WORKERS:-12}
+RUN_TAG=${RUN_TAG:-${MODEL_TASK}_${BENCHMARK_PROTOCOL}}
+EXTRA_ARGS=${EXTRA_ARGS:-}
+
+ckpt_parent_name=$(basename "$(dirname "${pretrained}")")
+ckpt_file_name=$(basename "${pretrained}")
+ckpt_file_stem="${ckpt_file_name%.*}"
+ckpt_tag="${ckpt_parent_name}/${ckpt_file_stem}"
 
 batch_sizes_and_views=(
     "10 2 benchmark_518_eth3d"
@@ -18,12 +33,14 @@ for combo in "${batch_sizes_and_views[@]}"; do
         benchmarking/dense_n_view/benchmark.py \
         machine=local \
         dataset=$dataset \
-        dataset.num_workers=12 \
+        dataset.num_workers=${NUM_WORKERS} \
         dataset.num_views=$num_views \
         batch_size=$batch_size \
-        model=mapanything_gd_fm_v1 \
-        model/task=aug_training \
+        model=${MODEL_KEY} \
+        model/task=${MODEL_TASK} \
         model.pretrained="${pretrained}" \
         model.encoder.uses_torch_hub=false \
-        hydra.run.dir='${root_experiments_dir}/mapanything/benchmarking/generative_dense/'"${ckpt_name}"'/dense_'"${num_views}"'_view'
+        benchmark_protocol=${BENCHMARK_PROTOCOL} \
+        hydra.run.dir='${root_experiments_dir}/mapanything/benchmarking/generative_dense/'"${ckpt_tag}"'/'"${RUN_TAG}"'/dense_'"${num_views}"'_view' \
+        ${EXTRA_ARGS}
 done

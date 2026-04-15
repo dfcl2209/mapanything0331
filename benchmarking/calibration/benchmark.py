@@ -30,6 +30,14 @@ from mapanything.utils.misc import StreamToLogger
 log = logging.getLogger(__name__)
 
 
+def _get_gt_ray_directions_from_view(view):
+    # Mirror dense_n_view semantics so future robustness benchmarks can keep
+    # scoring against the original ground-truth rays if perturbed inputs are used.
+    if "ray_directions_cam_gt" in view:
+        return view["ray_directions_cam_gt"]
+    return view["ray_directions_cam"]
+
+
 def get_all_info_for_metric_computation(batch, preds):
     """
     Function to get all the information needed to compute the metrics.
@@ -44,7 +52,7 @@ def get_all_info_for_metric_computation(batch, preds):
 
     # Get ground truth & prediction info for all views
     for i in range(n_views):
-        gt_ray_directions.append(batch[i]["ray_directions_cam"])
+        gt_ray_directions.append(_get_gt_ray_directions_from_view(batch[i]))
         pr_ray_directions.append(preds[i]["ray_directions"])
 
     # Pack the required information into a dictionary

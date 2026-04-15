@@ -1,0 +1,60 @@
+defaults:
+  - adaptor_config: raydirs_depth_pose_confidence_mask_scale
+  - scheduler: flow_matching
+  - cond: ray_condition_intrinsics
+  - cond/cfg: cfg_hard_condition_v1
+
+type: "dpt+pose"
+feature_head:
+  feature_dim: 256
+  hooks: [0, 1, 2, 3]
+  checkpoint_gradient: ${model.pred_head.gradient_checkpointing}
+auxiliary_output_dim: 2
+ray_branch:
+  hidden_dim: 128
+  condition_input_dim: ${model.pred_head.cond.condition_channels}
+  condition_projector_dim: 64
+  num_flow_blocks: 2
+  time_embed_dim: 128
+  num_inference_steps: ${model.pred_head.scheduler.num_inference_steps}
+  scheduler_config: ${model.pred_head.scheduler}
+  use_random_latent_init: true
+  train_latent_init_mode: random
+  eval_latent_init_mode: fixed_random
+  fixed_latent_seed: 3407
+  per_block_condition_injection: true
+  renormalize_input_condition_map: true
+  normalize_condition_features_for_modulation: true
+  gradient_checkpointing: ${model.pred_head.gradient_checkpointing}
+  fm_loss_weight: 1.0
+depth_branch:
+  hidden_dim: 64
+  condition_projector_dim: 32
+  num_flow_blocks: 2
+  time_embed_dim: 64
+  num_inference_steps: ${model.pred_head.scheduler.num_inference_steps}
+  scheduler_config: ${model.pred_head.scheduler}
+  use_random_latent_init: true
+  train_latent_init_mode: random
+  eval_latent_init_mode: fixed_random
+  fixed_latent_seed: 3407
+  camera_context_dim: 16
+  use_predicted_ray_dirs: true
+  stopgrad_predicted_ray_dirs: true
+  inject_camera_context_at_input: false
+  condition_injection_block_ids: [1]
+  inject_predicted_ray_at_input: false
+  normalize_condition_features_for_modulation: true
+  min_depth_value: 1e-8
+  gradient_checkpointing: ${model.pred_head.gradient_checkpointing}
+  fm_loss_weight: 1.0
+pose_head:
+  num_resconv_block: 2
+  rot_representation_dim: 4
+scale_head:
+  output_dim: 1
+adaptor_type: ${model.pred_head.adaptor_config.type}
+dpt_adaptor: ${model.pred_head.adaptor_config.dense_pred_init_dict}
+pose_adaptor: ${model.pred_head.adaptor_config.pose_pred_init_dict}
+scale_adaptor: ${model.pred_head.adaptor_config.scale_pred_init_dict}
+gradient_checkpointing: true

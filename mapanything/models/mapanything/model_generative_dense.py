@@ -3,7 +3,10 @@ from typing import List, Tuple, Union
 import torch
 
 from mapanything.models.mapanything.generative_head import (
+    FactorizedIntrinsicAwareFlowMatchingDenseHead,
     IntrinsicAwareFlowMatchingDenseHead,
+    IntrinsicsControlledFactorizedFlowMatchingDenseHead,
+    IntrinsicsControlledStagedFlowMatchingDenseHead,
 )
 from mapanything.models.mapanything.model import MapAnything
 from uniception.models.prediction_heads.base import (
@@ -36,18 +39,94 @@ class MapAnythingGenerativeDense(MapAnything):
                 self.info_sharing.dim
             ] * 4
 
-        pred_head_config["regressor_head"]["input_feature_dim"] = pred_head_config[
-            "feature_head"
-        ]["feature_dim"]
         pred_head_config["pose_head"]["patch_size"] = self.encoder.patch_size
         pred_head_config["pose_head"]["input_feature_dim"] = self.info_sharing.dim
         pred_head_config["scale_head"]["input_feature_dim"] = self.info_sharing.dim
 
         self.dpt_feature_head = DPTFeature(**pred_head_config["feature_head"])
-        self.dense_head = IntrinsicAwareFlowMatchingDenseHead(
-            feature_head=self.dpt_feature_head,
-            **pred_head_config["regressor_head"],
-        )
+        if (
+            "ray_branch" in pred_head_config
+            and "depth_branch" in pred_head_config
+            and "depth_early_condition" in pred_head_config
+            and "depth_late_condition" in pred_head_config
+        ):
+            pred_head_config["ray_branch"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            pred_head_config["ray_branch"]["scheduler_config"] = pred_head_config[
+                "scheduler"
+            ]
+            pred_head_config["depth_branch"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            pred_head_config["depth_branch"]["scheduler_config"] = pred_head_config[
+                "scheduler"
+            ]
+            self.dense_head = IntrinsicsControlledStagedFlowMatchingDenseHead(
+                feature_head=self.dpt_feature_head,
+                ray_branch_config=pred_head_config["ray_branch"],
+                depth_branch_config=pred_head_config["depth_branch"],
+                depth_early_condition_config=pred_head_config["depth_early_condition"],
+                depth_late_condition_config=pred_head_config["depth_late_condition"],
+                auxiliary_output_dim=pred_head_config["auxiliary_output_dim"],
+                condition_config=pred_head_config["cond"],
+                gradient_checkpointing=pred_head_config["gradient_checkpointing"],
+            )
+        elif (
+            "ray_branch" in pred_head_config
+            and "depth_branch" in pred_head_config
+            and "depth_condition" in pred_head_config
+        ):
+            pred_head_config["ray_branch"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            pred_head_config["ray_branch"]["scheduler_config"] = pred_head_config[
+                "scheduler"
+            ]
+            pred_head_config["depth_branch"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            pred_head_config["depth_branch"]["scheduler_config"] = pred_head_config[
+                "scheduler"
+            ]
+            self.dense_head = IntrinsicsControlledFactorizedFlowMatchingDenseHead(
+                feature_head=self.dpt_feature_head,
+                ray_branch_config=pred_head_config["ray_branch"],
+                depth_branch_config=pred_head_config["depth_branch"],
+                depth_condition_config=pred_head_config["depth_condition"],
+                auxiliary_output_dim=pred_head_config["auxiliary_output_dim"],
+                condition_config=pred_head_config["cond"],
+                gradient_checkpointing=pred_head_config["gradient_checkpointing"],
+            )
+        elif "ray_branch" in pred_head_config and "depth_branch" in pred_head_config:
+            pred_head_config["ray_branch"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            pred_head_config["ray_branch"]["scheduler_config"] = pred_head_config[
+                "scheduler"
+            ]
+            pred_head_config["depth_branch"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            pred_head_config["depth_branch"]["scheduler_config"] = pred_head_config[
+                "scheduler"
+            ]
+            self.dense_head = FactorizedIntrinsicAwareFlowMatchingDenseHead(
+                feature_head=self.dpt_feature_head,
+                ray_branch_config=pred_head_config["ray_branch"],
+                depth_branch_config=pred_head_config["depth_branch"],
+                auxiliary_output_dim=pred_head_config["auxiliary_output_dim"],
+                condition_config=pred_head_config["cond"],
+                gradient_checkpointing=pred_head_config["gradient_checkpointing"],
+            )
+        else:
+            pred_head_config["regressor_head"]["input_feature_dim"] = pred_head_config[
+                "feature_head"
+            ]["feature_dim"]
+            self.dense_head = IntrinsicAwareFlowMatchingDenseHead(
+                feature_head=self.dpt_feature_head,
+                **pred_head_config["regressor_head"],
+            )
         self.pose_head = PoseHead(**pred_head_config["pose_head"])
         self.scale_head = MLPHead(**pred_head_config["scale_head"])
 
@@ -167,6 +246,8 @@ class MapAnythingGenerativeDense(MapAnything):
             pose_final_outputs_list = []
             flow_loss_numer = None
             flow_loss_denom = 0
+            ray_flow_loss_numer = None
+            depth_flow_loss_numer = None
             cond_ratio_numer = None
             cond_ratio_denom = 0
 
@@ -197,6 +278,24 @@ class MapAnythingGenerativeDense(MapAnything):
                         else flow_loss_numer + batch_flow_loss
                     )
                     flow_loss_denom += current_batch_size
+                if dense_aux_batch.ray_flow_matching_loss is not None:
+                    batch_ray_flow_loss = (
+                        dense_aux_batch.ray_flow_matching_loss * current_batch_size
+                    )
+                    ray_flow_loss_numer = (
+                        batch_ray_flow_loss
+                        if ray_flow_loss_numer is None
+                        else ray_flow_loss_numer + batch_ray_flow_loss
+                    )
+                if dense_aux_batch.depth_flow_matching_loss is not None:
+                    batch_depth_flow_loss = (
+                        dense_aux_batch.depth_flow_matching_loss * current_batch_size
+                    )
+                    depth_flow_loss_numer = (
+                        batch_depth_flow_loss
+                        if depth_flow_loss_numer is None
+                        else depth_flow_loss_numer + batch_depth_flow_loss
+                    )
                 batch_cond_ratio = (
                     dense_aux_batch.calibration_cond_ratio * current_batch_size
                 )
@@ -252,6 +351,16 @@ class MapAnythingGenerativeDense(MapAnything):
                     if cond_ratio_numer is not None and cond_ratio_denom > 0
                     else None
                 ),
+                "_generative_dense_ray_fm_loss": (
+                    ray_flow_loss_numer / flow_loss_denom
+                    if ray_flow_loss_numer is not None and flow_loss_denom > 0
+                    else None
+                ),
+                "_generative_dense_depth_fm_loss": (
+                    depth_flow_loss_numer / flow_loss_denom
+                    if depth_flow_loss_numer is not None and flow_loss_denom > 0
+                    else None
+                ),
             }
         else:
             dense_final_outputs, dense_aux_outputs = self.downstream_dense_head(
@@ -270,6 +379,8 @@ class MapAnythingGenerativeDense(MapAnything):
             self._last_dense_head_aux = {
                 "_generative_dense_fm_loss": dense_aux_outputs.flow_matching_loss,
                 "_generative_dense_cond_ratio": dense_aux_outputs.calibration_cond_ratio,
+                "_generative_dense_ray_fm_loss": dense_aux_outputs.ray_flow_matching_loss,
+                "_generative_dense_depth_fm_loss": dense_aux_outputs.depth_flow_matching_loss,
             }
 
         scale_head_output = self.scale_head(
@@ -286,7 +397,9 @@ class MapAnythingGenerativeDense(MapAnything):
         return dense_final_outputs, pose_final_outputs, scale_final_output
 
     def forward(self, views, memory_efficient_inference=False, minibatch_size=None):
-        self._current_forward_views = views
+        # Keep a shallow-copied view list so the base model can attach sampled
+        # optional-geometry fields without mutating the caller's input objects.
+        self._current_forward_views = [dict(view) for view in views]
         res = super().forward(
             views=views,
             memory_efficient_inference=memory_efficient_inference,
@@ -299,6 +412,14 @@ class MapAnythingGenerativeDense(MapAnything):
                     pred["_generative_dense_fm_loss"] = dense_aux[
                         "_generative_dense_fm_loss"
                     ]
+                if dense_aux["_generative_dense_ray_fm_loss"] is not None:
+                    pred["_generative_dense_ray_fm_loss"] = dense_aux[
+                        "_generative_dense_ray_fm_loss"
+                    ]
+                if dense_aux["_generative_dense_depth_fm_loss"] is not None:
+                    pred["_generative_dense_depth_fm_loss"] = dense_aux[
+                        "_generative_dense_depth_fm_loss"
+                    ]
                 pred["_generative_dense_cond_ratio"] = dense_aux[
                     "_generative_dense_cond_ratio"
                 ]
@@ -309,5 +430,7 @@ class MapAnythingGenerativeDense(MapAnything):
         preds = super().infer(*args, **kwargs)
         for pred in preds:
             pred.pop("_generative_dense_fm_loss", None)
+            pred.pop("_generative_dense_ray_fm_loss", None)
+            pred.pop("_generative_dense_depth_fm_loss", None)
             pred.pop("_generative_dense_cond_ratio", None)
         return preds

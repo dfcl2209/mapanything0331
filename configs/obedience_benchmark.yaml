@@ -1,0 +1,206 @@
+defaults:
+  - machine: aws
+  - model: default
+  - dataset: default
+  - _self_
+
+output_dir: ${hydra:run.dir}
+root_data_dir: ${machine.root_data_dir}
+mapanything_dataset_metadata_dir: ${machine.mapanything_dataset_metadata_dir}
+root_pretrained_checkpoints_dir: ${machine.root_pretrained_checkpoints_dir}
+root_experiments_dir: ${machine.root_experiments_dir}
+root_uniception_pretrained_checkpoints_dir: ${machine.root_uniception_pretrained_checkpoints_dir}
+
+### General args
+seed: 0
+disable_cudnn_benchmark: true
+batch_size: 10
+amp: 1
+amp_dtype: "bf16"
+force_model_eval: true
+selected_combinations: []
+max_batches: null
+
+# Backward-compatible fallback levels. New runs should prefer the condition-
+# specific scales below because they are easier to explain in a paper.
+perturbation_levels:
+  - 0.0
+  - 0.1
+  - 0.3
+  - 0.5
+  - 1.0
+
+# Calibration obedience is defined as obedience to local camera-ray geometry.
+# The perturbation is angular noise on ray directions in camera frame.
+calibration_angular_noise_deg_scales:
+  - 0.0
+  - 1.0
+  - 3.0
+  - 5.0
+
+# Depth / lidar obedience uses multiplicative noise on depth_along_ray.
+depth_noise_scales:
+  - 0.0
+  - 0.05
+  - 0.10
+  - 0.20
+
+# Pose obedience uses a paired SE(3) sweep:
+#   rotation noise in degrees + translation noise relative to scene baseline.
+pose_sweep_mode: "paired"
+pose_rotation_deg_scales:
+  - 0.0
+  - 1.0
+  - 3.0
+  - 5.0
+pose_translation_rel_scales:
+  - 0.0
+  - 0.01
+  - 0.03
+  - 0.05
+
+# Pose CRS / CCE use a dimensionless composite:
+#   0.5 * (rotation_deg / pose_response_rotation_reference_deg
+#        + translation_rel / pose_response_translation_reference_rel)
+pose_response_rotation_reference_deg: 5.0
+pose_response_translation_reference_rel: 0.05
+
+# Keep the reference view clean so multi-view conflicts stay interpretable.
+keep_reference_view_clean: true
+run_cpt: true
+reprojection_consistency_max_points: 2048
+reprojection_consistency_overlap_radius_rel: 0.05
+# ─── Input combinations to test ─────────────────────────────────────────────
+#
+# Each entry defines:
+#   name               : identifier used in output directory names
+#   model_kwargs       : passed verbatim to _configure_geometric_input_config
+#   perturb_conditions : list of condition types to sweep independently
+#                        (valid values: calibration, pose, depth, lidar)
+#
+# For each (combination × condition), the benchmark:
+#   1. Runs the model at every σ level while perturbing only that condition
+#   2. Keeps all other conditions at their GT values
+#   3. Reports CCE / CRS / MS / per-level accuracy for that condition
+#
+# Add or remove entries freely; the benchmark will iterate over all of them.
+
+combinations:
+
+  # ── Reference: use the checkpoint's original geometric-input probabilities ───
+  - name: task_config
+    model_kwargs:
+      use_model_task_config: true
+    perturb_conditions: []
+
+  # ── Reference: no geometric conditions ──────────────────────────────────────
+  - name: images_only
+    model_kwargs:
+      use_calibration: false
+      use_depth: false
+      use_pose: false
+      use_depth_scale: false
+      use_pose_scale: false
+    perturb_conditions: []    # nothing to perturb; runs one baseline pass
+
+  # ── Single-condition combinations ────────────────────────────────────────────
+  - name: calib
+    model_kwargs:
+      use_calibration: true
+      use_depth: false
+      use_pose: false
+      use_depth_scale: false
+      use_pose_scale: false
+    perturb_conditions:
+      - calibration
+
+  - name: pose
+    model_kwargs:
+      use_calibration: false
+      use_depth: false
+      use_pose: true
+      use_depth_scale: false
+      use_pose_scale: true
+    perturb_conditions:
+      - pose
+
+  - name: depth
+    model_kwargs:
+      use_calibration: false
+      use_depth: true
+      use_pose: false
+      use_depth_scale: true
+      use_pose_scale: false
+    perturb_conditions:
+      - depth
+
+  # ── Two-condition combinations ────────────────────────────────────────────────
+  - name: calib_pose
+    model_kwargs:
+      use_calibration: true
+      use_depth: false
+      use_pose: true
+      use_depth_scale: false
+      use_pose_scale: true
+    perturb_conditions:
+      - calibration
+      - pose
+
+  - name: calib_depth
+    model_kwargs:
+      use_calibration: true
+      use_depth: true
+      use_pose: false
+      use_depth_scale: true
+      use_pose_scale: false
+    perturb_conditions:
+      - calibration
+      - depth
+
+  - name: pose_depth
+    model_kwargs:
+      use_calibration: false
+      use_depth: true
+      use_pose: true
+      use_depth_scale: true
+      use_pose_scale: true
+    perturb_conditions:
+      - pose
+      - depth
+
+  # ── Three-condition combinations ──────────────────────────────────────────────
+  - name: calib_pose_depth
+    model_kwargs:
+      use_calibration: true
+      use_depth: true
+      use_pose: true
+      use_depth_scale: true
+      use_pose_scale: true
+    perturb_conditions:
+      - calibration
+      - pose
+      - depth
+
+  # ── Lidar variants (same model interface as depth, different data source) ─────
+  - name: calib_lidar
+    model_kwargs:
+      use_calibration: true
+      use_depth: true         # lidar depth uses the same use_depth flag
+      use_pose: false
+      use_depth_scale: true
+      use_pose_scale: false
+    perturb_conditions:
+      - calibration
+      - lidar                 # perturbs depth_along_ray with multiplicative noise
+
+  - name: calib_pose_lidar
+    model_kwargs:
+      use_calibration: true
+      use_depth: true
+      use_pose: true
+      use_depth_scale: true
+      use_pose_scale: true
+    perturb_conditions:
+      - calibration
+      - pose
+      - lidar

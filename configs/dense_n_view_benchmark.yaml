@@ -22,5 +22,22 @@ amp: 1
 # Floating point type to use for mixed precision
 amp_dtype: "bf16"
 
+# Always switch the model to eval mode during benchmarking.
+force_model_eval: true
+# Benchmark input protocol:
+# - task_config: use the task probabilities as loaded from model/task
+# - force_calib_pose: deterministically enable calibration + pose inputs
+# - force_calib_depth: deterministically enable calibration + depth inputs
+# - force_calib_only: deterministically enable calibration only
+# - force_depth_only: deterministically enable depth only
+# - images_only: disable all geometric inputs
+benchmark_protocol: "task_config"
+
+# Legacy toggle: when true, perturb both calibration and pose inputs.
 perturb_geom: false
 perturb_scale: 0.5
+# Fine-grained perturbation controls.
+perturb_calibration: false
+calibration_perturb_scale: 0.5
+perturb_pose: false
+pose_perturb_scale: 0.5

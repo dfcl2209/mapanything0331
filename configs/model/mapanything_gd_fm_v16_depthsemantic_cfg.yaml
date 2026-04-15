@@ -1,0 +1,17 @@
+defaults:
+  - default
+  - encoder: dinov2_base
+  - info_sharing: aat_ifr_8_layers_vitb_dim
+  - pred_head: fm_dense_head_v16_depthsemantic_cfg
+  - task: aug_training
+
+model_str: "mapanything_gd_fm_v16_depthsemantic_cfg"
+model_config:
+  name: "mapanything_gd_fm_v16_depthsemantic_cfg"
+  encoder_config: ${model.encoder}
+  info_sharing_config: ${model.info_sharing}
+  pred_head_config: ${model.pred_head}
+  geometric_input_config: ${model.task}
+  use_register_tokens_from_encoder: true
+  info_sharing_mlp_layer_str: "mlp"
+data_norm_type: ${model.encoder.data_norm_type}

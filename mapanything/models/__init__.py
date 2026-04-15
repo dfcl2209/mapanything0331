@@ -23,6 +23,17 @@ from mapanything.models.mapanything import (
     MapAnything,
     MapAnythingAblations,
     MapAnythingGenerativeDense,
+    MapAnythingGenerativeDenseV7,
+    MapAnythingGenerativeDenseV8,
+    MapAnythingGenerativeDenseV10,
+    MapAnythingGenerativeDenseV10Hybrid,
+    MapAnythingGenerativeDenseV11,
+    MapAnythingGenerativeDenseV12,
+    MapAnythingGenerativeDenseV13,
+    MapAnythingGenerativeDenseV15,
+    MapAnythingGenerativeDenseV16,
+    MapAnythingGenerativeDenseV17,
+    MapAnythingGenerativeDenseV18,
     ModularDUSt3R,
 )
 
@@ -149,6 +160,60 @@ MODEL_CONFIGS = {
     },
     "mapanything_gd_fm_v1": {
         "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_gd_fm_v2": {
+        "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_gd_fm_v4": {
+        "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_gd_fm_v4_lite": {
+        "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_gd_fm_v5": {
+        "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_gd_fm_v6": {
+        "class": MapAnythingGenerativeDense,
+    },
+    "mapanything_gd_fm_v7": {
+        "class": MapAnythingGenerativeDenseV7,
+    },
+    "mapanything_gd_fm_v7_1": {
+        "class": MapAnythingGenerativeDenseV7,
+    },
+    "mapanything_gd_fm_v7_2": {
+        "class": MapAnythingGenerativeDenseV7,
+    },
+    "mapanything_gd_fm_v8": {
+        "class": MapAnythingGenerativeDenseV8,
+    },
+    "mapanything_gd_fm_v10_depthmidinject_lowmem": {
+        "class": MapAnythingGenerativeDenseV10,
+    },
+    "mapanything_gd_fm_v10_depthmidinject_rayreg_hybrid": {
+        "class": MapAnythingGenerativeDenseV10Hybrid,
+    },
+    "mapanything_gd_fm_v11_augopt_dualdit": {
+        "class": MapAnythingGenerativeDenseV11,
+    },
+    "mapanything_gd_fm_v12_calib_depth_unet": {
+        "class": MapAnythingGenerativeDenseV12,
+    },
+    "mapanything_gd_fm_v13_cfg": {
+        "class": MapAnythingGenerativeDenseV13,
+    },
+    "mapanything_gd_fm_v15_depthdense_cfg": {
+        "class": MapAnythingGenerativeDenseV15,
+    },
+    "mapanything_gd_fm_v16_depthsemantic_cfg": {
+        "class": MapAnythingGenerativeDenseV16,
+    },
+    "mapanything_gd_fm_v17_depthdit_cfg": {
+        "class": MapAnythingGenerativeDenseV17,
+    },
+    "mapanything_gd_fm_v18_depthsemantic_dit_cfg": {
+        "class": MapAnythingGenerativeDenseV18,
     },
     "mapanything_generative_dense": {
         "class": MapAnythingGenerativeDense,

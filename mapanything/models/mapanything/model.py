@@ -318,10 +318,23 @@ class MapAnything(nn.Module, PyTorchModelHubMixin):
                 self.info_sharing = MultiViewGlobalAttentionTransformerIFR(
                     **info_sharing_config["module_args"]
                 )
+            # elif self.info_sharing_type == "alternating_attention":
+            #     self.info_sharing = MultiViewAlternatingAttentionTransformerIFR(
+            #         **info_sharing_config["module_args"]
+            #     )
+            
             elif self.info_sharing_type == "alternating_attention":
+                info_sharing_config["module_args"]["use_pe_for_non_reference_views"] = False
+                print("DEBUG info_sharing module_args =", info_sharing_config["module_args"])
                 self.info_sharing = MultiViewAlternatingAttentionTransformerIFR(
                     **info_sharing_config["module_args"]
                 )
+        
+            # elif self.info_sharing_type == "alternating_attention":
+            #     info_sharing_config["module_args"]["use_pe_for_non_reference_views"] = False
+            #     raise RuntimeError(info_sharing_config["module_args"])
+
+
             else:
                 raise ValueError(
                     f"Invalid info_sharing_type: {self.info_sharing_type}. Valid options: ['cross_attention', 'global_attention', 'alternating_attention']"
@@ -1040,6 +1053,13 @@ class MapAnything(nn.Module, PyTorchModelHubMixin):
             + depth_scale_features_across_views.unsqueeze(-1).unsqueeze(-1)
         )
 
+        # Cache the actual sampled depth condition that was exposed to the model so
+        # downstream heads can obey the task-level optional-geometry sampling.
+        self._last_sampled_depth_condition_views = depth_list
+        self._last_sampled_depth_valid_masks = [
+            depth_for_curr_view[..., 0] > 0 for depth_for_curr_view in depth_list
+        ]
+
         return all_encoder_features_across_views
 
     def _encode_and_fuse_cam_quats_and_trans(
@@ -1163,6 +1183,87 @@ class MapAnything(nn.Module, PyTorchModelHubMixin):
 
         return all_encoder_features_across_views
 
+    def _cache_sampled_dense_condition_views(
+        self,
+        views,
+        num_views: int,
+        batch_size_per_view: int,
+        per_sample_ray_dirs_input_mask: torch.Tensor,
+        per_sample_depth_input_mask: torch.Tensor,
+        per_sample_cam_input_mask: torch.Tensor,
+        pose_quats_across_views: torch.Tensor,
+        pose_trans_across_views: torch.Tensor,
+    ) -> None:
+        current_forward_views = getattr(self, "_current_forward_views", None)
+        if current_forward_views is None or len(current_forward_views) != len(views):
+            return
+
+        sampled_depth_views = getattr(self, "_last_sampled_depth_condition_views", None)
+        sampled_depth_valid_masks = getattr(
+            self, "_last_sampled_depth_valid_masks", None
+        )
+        pose_quats_per_view = pose_quats_across_views.split(batch_size_per_view, dim=0)
+        pose_trans_per_view = pose_trans_across_views.split(batch_size_per_view, dim=0)
+
+        for view_idx in range(num_views):
+            sampled_view = current_forward_views[view_idx]
+            ray_mask = per_sample_ray_dirs_input_mask[
+                view_idx * batch_size_per_view : (view_idx + 1) * batch_size_per_view
+            ].bool()
+            depth_mask = per_sample_depth_input_mask[
+                view_idx * batch_size_per_view : (view_idx + 1) * batch_size_per_view
+            ].bool()
+            pose_mask = per_sample_cam_input_mask[
+                view_idx * batch_size_per_view : (view_idx + 1) * batch_size_per_view
+            ].bool()
+
+            sampled_view["sampled_calibration_input_mask"] = ray_mask
+            sampled_view["sampled_ray_input_mask"] = ray_mask
+            sampled_view["sampled_depth_input_mask"] = depth_mask
+            sampled_view["sampled_pose_input_mask"] = pose_mask
+
+            if "ray_directions_cam" in views[view_idx]:
+                sampled_ray = torch.zeros_like(views[view_idx]["ray_directions_cam"])
+                if ray_mask.any():
+                    sampled_ray[ray_mask] = views[view_idx]["ray_directions_cam"][ray_mask]
+                sampled_view["sampled_ray_directions_cam"] = sampled_ray
+            elif "ray_directions" in views[view_idx]:
+                sampled_ray = torch.zeros_like(views[view_idx]["ray_directions"])
+                if ray_mask.any():
+                    sampled_ray[ray_mask] = views[view_idx]["ray_directions"][ray_mask]
+                sampled_view["sampled_ray_directions"] = sampled_ray
+
+            if "camera_intrinsics" in views[view_idx]:
+                sampled_intrinsics = torch.zeros_like(views[view_idx]["camera_intrinsics"])
+                if ray_mask.any():
+                    sampled_intrinsics[ray_mask] = views[view_idx]["camera_intrinsics"][
+                        ray_mask
+                    ]
+                sampled_view["sampled_camera_intrinsics"] = sampled_intrinsics
+            elif "intrinsics" in views[view_idx]:
+                sampled_intrinsics = torch.zeros_like(views[view_idx]["intrinsics"])
+                if ray_mask.any():
+                    sampled_intrinsics[ray_mask] = views[view_idx]["intrinsics"][
+                        ray_mask
+                    ]
+                sampled_view["sampled_intrinsics"] = sampled_intrinsics
+
+            if (
+                sampled_depth_views is not None
+                and sampled_depth_valid_masks is not None
+                and view_idx < len(sampled_depth_views)
+                and view_idx < len(sampled_depth_valid_masks)
+            ):
+                sampled_view["sampled_depth_along_ray_condition"] = sampled_depth_views[
+                    view_idx
+                ]
+                sampled_view["sampled_depth_valid_mask"] = sampled_depth_valid_masks[
+                    view_idx
+                ]
+
+            sampled_view["sampled_camera_pose_quats"] = pose_quats_per_view[view_idx]
+            sampled_view["sampled_camera_pose_trans"] = pose_trans_per_view[view_idx]
+
     def _encode_and_fuse_optional_geometric_inputs(
         self, views, all_encoder_features_across_views_list
     ):
@@ -1273,6 +1374,17 @@ class MapAnything(nn.Module, PyTorchModelHubMixin):
             pose_quats_across_views,
             pose_trans_across_views,
             per_sample_cam_input_mask,
+        )
+
+        self._cache_sampled_dense_condition_views(
+            views=views,
+            num_views=num_views,
+            batch_size_per_view=batch_size_per_view,
+            per_sample_ray_dirs_input_mask=per_sample_ray_dirs_input_mask,
+            per_sample_depth_input_mask=per_sample_depth_input_mask,
+            per_sample_cam_input_mask=per_sample_cam_input_mask,
+            pose_quats_across_views=pose_quats_across_views,
+            pose_trans_across_views=pose_trans_across_views,
         )
 
         # Normalize the fused features (permute -> normalize -> permute)
@@ -1592,6 +1704,14 @@ class MapAnything(nn.Module, PyTorchModelHubMixin):
                 final_info_sharing_multi_view_feat,
                 intermediate_info_sharing_multi_view_feat,
             ) = self.info_sharing(info_sharing_input)
+        else:
+            raise ValueError(
+                f"Invalid info_sharing_return_type: {self.info_sharing_return_type}. "
+                "Valid options: ['no_intermediate_features', 'intermediate_features']"
+            )
+
+        if final_info_sharing_multi_view_feat is None:
+            raise RuntimeError("Info sharing did not return final features.")
 
         if self.pred_head_type == "linear":
             # Stack the features for all views
@@ -1599,6 +1719,11 @@ class MapAnything(nn.Module, PyTorchModelHubMixin):
                 final_info_sharing_multi_view_feat.features, dim=0
             )
         elif self.pred_head_type in ["dpt", "dpt+pose"]:
+            if intermediate_info_sharing_multi_view_feat is None:
+                raise ValueError(
+                    "pred_head_type 'dpt' or 'dpt+pose' requires "
+                    "info_sharing_return_type='intermediate_features'."
+                )
             # Get the list of features for all views
             dense_head_inputs_list = []
             if self.use_encoder_features_for_dpt:

@@ -1,0 +1,30 @@
+{
+  "venvPath": "/root/miniconda3/envs",
+  "venv": "map",
+  "include": [
+    "mapanything",
+    "benchmarking",
+    "scripts"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    "**/.git",
+    "**/.mypy_cache",
+    "**/.pytest_cache",
+    "outputs",
+    "assets"
+  ],
+  "extraPaths": [
+    ".",
+    "RayDiffusion"
+  ],
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": [
+        ".",
+        "RayDiffusion"
+      ]
+    }
+  ]
+}

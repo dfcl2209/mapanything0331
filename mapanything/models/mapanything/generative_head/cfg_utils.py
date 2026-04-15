@@ -12,6 +12,16 @@ class ConditionDropConfig:
     cfg_scale: float = 1.0
 
 
+@dataclass
+class CFGGuidanceConfig:
+    enabled: bool = False
+    cfg_inference_enabled: bool = False
+    guidance_scale: float = 1.0
+    ray_guidance_scale: float = 1.0
+    depth_guidance_scale: float = 1.0
+    share_noisy_latent: bool = True
+
+
 def resolve_condition_mask(
     condition_available: torch.Tensor,
     cfg_config: ConditionDropConfig,

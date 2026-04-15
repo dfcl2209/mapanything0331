@@ -24,3 +24,5 @@ torchrun --nproc_per_node ${NUM_GPUS} \
     train_params.keep_freq=200 \
     train_params.max_num_of_imgs_per_gpu=${IMG_PER_GPU} \
     hydra.run.dir='${root_experiments_dir}/mapanything/baseline/mapa_vitb_curri_4v_bmvs_'"${IMG_PER_GPU}"'ipg_'"${NUM_GPUS}"'g_nw'"${NUM_WORKERS}"'_'"${TIMESTAMP}"
+
+# CUDA_VISIBLE_DEVICES=1,2,3,4 bash /xs-train-nas/jxs/LC/mapanything0331/bash_scripts/train/examples/mapa_vitb_curri_4v_bmvs_16ipg.sh 4

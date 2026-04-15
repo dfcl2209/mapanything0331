@@ -12,16 +12,17 @@ feature_head:
 regressor_head:
   geometry_output_dim: 4
   auxiliary_output_dim: 2
-  hidden_dim: 256
+  hidden_dim: 128
   condition_input_dim: ${model.pred_head.cond.condition_channels}
-  condition_projector_dim: 128
-  num_flow_blocks: 4
-  time_embed_dim: 256
+  condition_projector_dim: 64
+  num_flow_blocks: 2
+  time_embed_dim: 128
   num_inference_steps: ${model.pred_head.scheduler.num_inference_steps}
   scheduler_config: ${model.pred_head.scheduler}
   min_depth_value: 1e-8
   use_random_latent_init: true
   condition_config: ${model.pred_head.cond}
+  gradient_checkpointing: ${model.pred_head.gradient_checkpointing}
 pose_head:
   num_resconv_block: 2
   rot_representation_dim: 4
@@ -31,4 +32,4 @@ adaptor_type: ${model.pred_head.adaptor_config.type}
 dpt_adaptor: ${model.pred_head.adaptor_config.dense_pred_init_dict}
 pose_adaptor: ${model.pred_head.adaptor_config.pose_pred_init_dict}
 scale_adaptor: ${model.pred_head.adaptor_config.scale_pred_init_dict}
-gradient_checkpointing: false
+gradient_checkpointing: true

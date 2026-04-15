@@ -18,6 +18,7 @@ import pickle
 import sys
 import time
 from collections import defaultdict
+from collections import OrderedDict
 from pathlib import Path
 from typing import Sized
 
@@ -281,6 +282,18 @@ def train(args):
         if epoch > args.train_params.start_epoch:
             if args.train_params.keep_freq and epoch % args.train_params.keep_freq == 0:
                 save_model(epoch - 1, str(epoch), best_so_far)
+            if (
+                args.train_params.light_keep_freq
+                and epoch >= args.train_params.light_keep_start_epoch
+                and epoch % args.train_params.light_keep_freq == 0
+            ):
+                save_light_model(
+                    args=args,
+                    epoch=epoch - 1,
+                    model_without_ddp=model_without_ddp,
+                    fname=str(epoch),
+                    best_so_far=best_so_far,
+                )
             if new_best:
                 save_model(epoch - 1, "best", best_so_far)
         if epoch >= args.train_params.epochs:
@@ -311,6 +324,22 @@ def train(args):
     )
 
 
+def get_cpu_state_dict(model):
+    """
+    Build a CPU state dict without mutating the live model's device or dtype.
+    """
+    state_dict = model.state_dict()
+    cpu_state_dict = OrderedDict()
+    for key, value in state_dict.items():
+        if isinstance(value, torch.Tensor):
+            cpu_state_dict[key] = value.detach().cpu()
+        else:
+            cpu_state_dict[key] = value
+    if hasattr(state_dict, "_metadata"):
+        cpu_state_dict._metadata = state_dict._metadata.copy()
+    return cpu_state_dict
+
+
 def save_final_model(args, epoch, model_without_ddp, best_so_far=None):
     """
     Saves the final model checkpoint after training completion.
@@ -327,12 +356,37 @@ def save_final_model(args, epoch, model_without_ddp, best_so_far=None):
         "args": args,
         "model": model_without_ddp
         if isinstance(model_without_ddp, dict)
-        else model_without_ddp.cpu().state_dict(),
+        else get_cpu_state_dict(model_without_ddp),
         "epoch": epoch,
     }
     if best_so_far is not None:
         to_save["best_so_far"] = best_so_far
     print(f">> Saving model to {checkpoint_path} ...")
+    train_tools.save_on_master(to_save, checkpoint_path)
+
+
+def save_light_model(args, epoch, model_without_ddp, fname=None, best_so_far=None):
+    """
+    Saves a lightweight inference-only checkpoint after training/eval.
+
+    Unlike the full training checkpoints, this file stores only model weights
+    and light metadata so it remains much smaller while still being directly
+    usable for benchmarking and inference.
+    """
+    output_dir = Path(args.output_dir)
+    if fname is None:
+        fname = str(epoch)
+    checkpoint_path = output_dir / ("checkpoint-lite-%s.pth" % fname)
+    to_save = {
+        "args": args,
+        "model": model_without_ddp
+        if isinstance(model_without_ddp, dict)
+        else get_cpu_state_dict(model_without_ddp),
+        "epoch": epoch,
+    }
+    if best_so_far is not None:
+        to_save["best_so_far"] = best_so_far
+    print(f">> Saving lightweight model to {checkpoint_path} ...")
     train_tools.save_on_master(to_save, checkpoint_path)
 
 
@@ -503,7 +557,7 @@ def train_one_epoch(
                 "model": (
                     model_without_ddp
                     if isinstance(model_without_ddp, dict)
-                    else model_without_ddp.cpu().state_dict()
+                    else get_cpu_state_dict(model_without_ddp)
                 ),
                 "epoch": epoch,
                 "data_iter_step": data_iter_step,

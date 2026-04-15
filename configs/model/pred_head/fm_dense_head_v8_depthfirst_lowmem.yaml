@@ -1,0 +1,125 @@
+defaults:
+  - adaptor_config: raydirs_depth_pose_confidence_mask_scale
+  - scheduler: flow_matching
+  - cond: plucker_condition_v7_1
+  - cond/cfg: cfg_hard_condition_v1
+
+type: "dpt+pose"
+feature_head:
+  feature_dim: 256
+  hooks: [0, 1, 2, 3]
+  checkpoint_gradient: ${model.pred_head.gradient_checkpointing}
+auxiliary_output_dim: 2
+
+ray_branch:
+  # Ray branch is intentionally compressed first to save memory while keeping
+  # depth quality as the main priority.
+  hidden_size: 48
+  dit_depth: 2
+  num_heads: 2
+  patch_size: 2
+  mlp_ratio: 4.0
+  timestep_frequency_embedding_size: 64
+  qk_norm: false
+  rope_frequency: 0.0
+  fused_attn: true
+  use_xformers_attention: true
+  condition_input_dim: 3
+  condition_projector_dim: 32
+  plucker_condition_projector_dim: 32
+  plucker_fusion_mode: gated_sum
+  plucker_dir_init_weight: 1.0
+  plucker_moment_init_weight: 0.1
+  learnable_plucker_gates: true
+  num_inference_steps: ${model.pred_head.scheduler.num_inference_steps}
+  scheduler_config: ${model.pred_head.scheduler}
+  use_random_latent_init: true
+  train_latent_init_mode: random
+  eval_latent_init_mode: fixed_random
+  fixed_latent_seed: 3407
+  renormalize_input_condition_map: true
+  plucker_injection_mode: projector_add
+  gradient_checkpointing: ${model.pred_head.gradient_checkpointing}
+  training_timestep_sampler:
+    type: logit_normal
+    loc: 0.0
+    scale: 1.0
+    max_t: 1.0
+  fm_loss_weight: 0.5
+
+depth_branch:
+  # Keep depth branch relatively strong. Shrink it only moderately.
+  hidden_size: 48
+  dit_depth: 3
+  num_heads: 4
+  patch_size: 4
+  mlp_ratio: 4.0
+  timestep_frequency_embedding_size: 64
+  qk_norm: true
+  rope_frequency: 100.0
+  fused_attn: true
+  use_xformers_attention: false
+  condition_projector_dim: 24
+  plucker_condition_projector_dim: 24
+  plucker_fusion_mode: gated_sum
+  plucker_dir_init_weight: 0.5
+  plucker_moment_init_weight: 1.0
+  learnable_plucker_gates: true
+  num_inference_steps: ${model.pred_head.scheduler.num_inference_steps}
+  scheduler_config: ${model.pred_head.scheduler}
+  use_random_latent_init: true
+  train_latent_init_mode: random
+  eval_latent_init_mode: fixed_random
+  fixed_latent_seed: 3407
+  plucker_injection_mode: projector_add
+  min_depth_value: 1e-8
+  gradient_checkpointing: ${model.pred_head.gradient_checkpointing}
+  training_timestep_sampler:
+    type: logit_normal
+    loc: 0.0
+    scale: 1.0
+    max_t: 1.0
+  fm_loss_weight: 1.5
+
+depth_condition:
+  condition_type: intrinsics_summary
+  summary_dim: 7
+  hidden_dim: 24
+  output_dim: 24
+  refine_spatial: true
+
+depth_gradient_aux:
+  enabled: true
+  num_scales: 4
+
+plucker_condition:
+  condition_input_dim: ${model.pred_head.cond.condition_channels}
+  moment_rescale: ${model.pred_head.cond.moment_rescale}
+  fusion_mode: ${model.pred_head.cond.fusion_mode}
+  learnable_gates: ${model.pred_head.cond.learnable_gates}
+  dir_init_weight: ${model.pred_head.cond.dir_init_weight}
+  moment_init_weight: ${model.pred_head.cond.moment_init_weight}
+
+confidence_mask_condition:
+  # Disables the extra Plucker conditioning path for confidence/mask prediction.
+  # This saves some memory and compute without removing the output head entirely.
+  enabled: false
+  condition_projector_dim: 32
+  plucker_injection_mode: projector_add
+  plucker_fusion_mode: gated_sum
+  plucker_dir_init_weight: 0.5
+  plucker_moment_init_weight: 1.0
+  learnable_plucker_gates: true
+
+pose_head:
+  num_resconv_block: 2
+  rot_representation_dim: 4
+
+scale_head:
+  output_dim: 1
+
+adaptor_type: ${model.pred_head.adaptor_config.type}
+dpt_adaptor: ${model.pred_head.adaptor_config.dense_pred_init_dict}
+pose_adaptor: ${model.pred_head.adaptor_config.pose_pred_init_dict}
+scale_adaptor: ${model.pred_head.adaptor_config.scale_pred_init_dict}
+gradient_checkpointing: true

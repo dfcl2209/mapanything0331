@@ -35,6 +35,11 @@ eval_freq: 1
 save_freq: 1
 # Frequency (number of epochs) to save checkpoint in checkpoint-%d.pth
 keep_freq: 10
+# Frequency (number of epochs) to save lightweight inference-only checkpoints
+# that contain model weights but not optimizer/scaler state.
+light_keep_freq: 0
+# Start epoch for lightweight inference-only checkpoint saving.
+light_keep_start_epoch: 0
 # Frequence (number of iterations) to print infos while training (includes tensorboard logging)
 print_freq: 20
 # Resume Training from last checkpoint
